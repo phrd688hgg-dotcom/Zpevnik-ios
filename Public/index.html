@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Zpěvník" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <title>Kapelní Zpěvník</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="dark-mode">
+  <div class="app-layout">
+    <!-- Postranní panel: Knihovna a Playlisty -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>🎸 Zpěvník</h2>
+        <button id="btn-new-song" class="btn primary">+ Píseň</button>
+      </div>
+
+      <div class="search-box">
+        <input type="text" id="search-input" placeholder="Hledat píseň nebo interpreta..." />
+      </div>
+
+      <div class="playlist-filter">
+        <label for="playlist-select">Playlist / Setlist:</label>
+        <div class="playlist-row">
+          <select id="playlist-select">
+            <option value="ALL">Všechny písně</option>
+          </select>
+          <button id="btn-new-playlist" class="btn small" title="Nový playlist">+</button>
+          <button id="btn-delete-playlist" class="btn small danger" title="Smazat playlist" style="display:none;">🗑</button>
+        </div>
+      </div>
+
+      <button id="btn-web-open" class="btn small" style="margin:0 12px 8px;">🌐 Hledat na internetu</button>
+      <ul class="song-list" id="song-list"></ul>
+
+      <div class="sidebar-footer">
+        <button id="btn-export" class="btn small">⬇ Export JSON</button>
+        <label class="btn small file-label">
+          ⬆ Import JSON
+          <input type="file" id="import-file" accept=".json" hidden />
+        </label>
+      </div>
+    </aside>
+
+    <!-- Hlavní plocha: Pódiové zobrazení -->
+    <main class="stage">
+      <header class="toolbar">
+        <div class="toolbar-group">
+          <button id="btn-toggle-sidebar" class="btn icon-btn" title="Zobrazit/skrýt seznam">☰</button>
+          <div class="song-meta">
+            <h1 id="current-title">Vyberte píseň</h1>
+            <span id="current-artist"></span>
+          </div>
+        </div>
+
+        <div class="toolbar-controls">
+          <div class="control-pill" title="Transpozice akordů">
+            <span>Transp:</span>
+            <button id="btn-trans-down" class="btn small">-1</button>
+            <strong id="transpose-value">0</strong>
+            <button id="btn-trans-up" class="btn small">+1</button>
+          </div>
+
+          <div class="control-pill" title="Velikost písma">
+            <span>Písmo:</span>
+            <button id="btn-font-down" class="btn small">A-</button>
+            <button id="btn-font-up" class="btn small">A+</button>
+          </div>
+
+          <div class="control-pill" title="Automatické posouvání">
+            <button id="btn-scroll-toggle" class="btn small">▶ Auto-scroll</button>
+            <input type="range" id="scroll-speed" min="1" max="10" value="3" />
+          </div>
+
+          <button id="btn-wakelock" class="btn small" title="Zabránit zhasnutí displeje">☀ Displej: OFF</button>
+          <button id="btn-theme" class="btn small" title="Přepnout tmavý/světlý režim">🌓</button>
+          <button id="btn-edit-song" class="btn small" style="display:none;">✏ Upravit</button>
+        </div>
+      </header>
+
+      <div class="song-note-bar" id="song-note-bar" style="display:none;"></div>
+
+      <section class="song-viewport" id="song-viewport">
+        <div class="song-sheet" id="song-sheet">
+          <p class="placeholder-text">Vyberte píseň ze seznamu vlevo nebo přidejte novou pomocí tlačítka <strong>+ Píseň</strong>.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modální okno pro přidání / úpravu / stažení písně -->
+  <div class="modal-backdrop" id="song-modal" style="display:none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Přidat píseň</h3>
+        <button id="btn-close-modal" class="btn small">✕</button>
+      </div>
+
+      <div class="import-url-box">
+        <label>Hledat na internetu (brnkni.cz, akordy.kytary.cz, ...):</label>
+        <div class="url-row">
+          <input type="search" id="web-search-input" placeholder="Název písně nebo interpret" />
+          <button type="button" id="btn-web-search" class="btn primary">Hledat</button>
+        </div>
+        <ul class="web-results" id="web-results"></ul>
+        <label>...nebo vlož odkaz na konkrétní písničku:</label>
+        <div class="url-row">
+          <input type="url" id="fetch-url-input" placeholder="https://www.velkyzpevnik.cz/..." />
+          <button id="btn-fetch-url" class="btn primary">Stáhnout</button>
+        </div>
+        <small id="fetch-status"></small>
+      </div>
+
+      <hr />
+
+      <form id="song-form">
+        <input type="hidden" id="song-id" />
+        <input type="hidden" id="song-source-input" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>Název písně *</label>
+            <input type="text" id="song-title-input" required placeholder="Např. Starý časy" />
+          </div>
+          <div class="form-group">
+            <label>Interpret</label>
+            <input type="text" id="song-artist-input" placeholder="Např. Vlastní tvorba" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Poznámka (kapodastr, BPM, kdo začíná...)</label>
+            <input type="text" id="song-note-input" placeholder="Např. Kapo 2, 130 BPM, intro basa" />
+          </div>
+          <div class="form-group">
+            <label>Přiřadit do playlistu</label>
+            <select id="song-playlist-input">
+              <option value="">-- Bez playlistu --</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Text a akordy (formát ChordPro <code>[C]Text</code> nebo akordy na řádku nad textem)</label>
+          <textarea id="song-content-input" rows="12" required placeholder="[F]Dneska už [C]nevím, kam [Dm]jít..."></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-convert-format" class="btn small" title="Převede akordy nad řádkem do [Akord]">Převést akordy nad textem na [Akord]</button>
+          <div class="right-actions">
+            <button type="button" id="btn-delete-song" class="btn danger" style="display:none;">Smazat píseň</button>
+            <button type="submit" class="btn primary">Uložit píseň</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
