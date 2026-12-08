@@ -1,0 +1,9 @@
+{
+  "poznamka": "Povolené weby. Vyhledávání jde přes DuckDuckGo omezené na doménu. Další web přidáš přidáním řádku. Volitelně lze zadat vlastní hledání: searchUrl s {q} a resultSelector (CSS selektor odkazů).",
+  "sources": [
+    { "name": "Brnkni.cz", "domain": "brnkni.cz" },
+    { "name": "Akordy.kytary.cz", "domain": "akordy.kytary.cz" },
+    { "name": "Písničky-akordy.cz", "domain": "pisnicky-akordy.cz" },
+    { "name": "Supermusic", "domain": "supermusic.cz" }
+  ]
+}
